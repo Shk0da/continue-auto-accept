@@ -33,12 +33,12 @@ jobs:
           export PROFILE="$RUNNER_TEMP/profile"
           export PHOTO="$PWD/docs/screenshots"
           mkdir -p "$PHOTO" "$PROFILE/User" "$RUNNER_TEMP/demo" "$RUNNER_TEMP/helper"
-          echo '{"window.dialogStyle":"custom","window.titleBarStyle":"custom","workbench.startupEditor":"none","workbench.tips.enabled":false,"telemetry.telemetryLevel":"off","update.mode":"none","editor.minimap.enabled":false,"workbench.colorTheme":"Default Dark Modern","window.zoomLevel":1}' > "$PROFILE/User/settings.json"
-          echo '{"name":"capture","publisher":"local","version":"1.0.0","engines":{"vscode":"*"},"main":"./capture.cjs"}' > "$RUNNER_TEMP/helper/package.json"
+          echo '{"window.dialogStyle":"custom","window.titleBarStyle":"custom","workbench.startupEditor":"none","workbench.secondarySideBar.defaultVisibility":"hidden","workbench.tips.enabled":false,"telemetry.telemetryLevel":"off","update.mode":"none","editor.minimap.enabled":false,"workbench.colorTheme":"Default Dark Modern","window.zoomLevel":1}' > "$PROFILE/User/settings.json"
+          echo '{"name":"capture","publisher":"local","version":"1.0.0","engines":{"vscode":"*"},"main":"./capture.cjs","activationEvents":["onStartupFinished"]}' > "$RUNNER_TEMP/helper/package.json"
           cp test/capture.cjs "$RUNNER_TEMP/helper/"
           "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --install-extension "$PWD/release/continue-auto-accept-1.0.0.vsix" --force
-          xvfb-run -a -s '-screen 0 1280x800x24' "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --no-sandbox --disable-gpu --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$RUNNER_TEMP/helper" --extensionTestsPath="$RUNNER_TEMP/helper/capture.cjs" --verbose "$RUNNER_TEMP/demo" > "$RUNNER_TEMP/vscode.log" 2>&1 || { grep -Ei "error|failed|not enabled|capture" "$RUNNER_TEMP/vscode.log" | tail -25; ls -l "$PHOTO"; }
-          test -s "$PHOTO/off.png"
+          timeout 90s xvfb-run -a -s '-screen 0 1280x800x24' "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --no-sandbox --disable-gpu --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$RUNNER_TEMP/helper" --verbose "$RUNNER_TEMP/demo" > "$RUNNER_TEMP/vscode.log" 2>&1 || { grep -Ei "error|failed|not enabled|capture" "$RUNNER_TEMP/vscode.log" | tail -25; ls -l "$PHOTO"; }
+          test -s "$RUNNER_TEMP/success"
       - name: Commit only the three screenshots
         env:
           GH_TOKEN: ${{ github.token }}
