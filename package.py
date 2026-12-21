@@ -32,11 +32,12 @@ types='''<?xml version="1.0" encoding="utf-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 <Default Extension="json" ContentType="application/json"/>
 <Default Extension="js" ContentType="application/javascript"/>
+<Default Extension="png" ContentType="image/png"/>
 <Default Extension="md" ContentType="text/markdown"/>
 <Default Extension="txt" ContentType="text/plain"/>
 <Default Extension="vsixmanifest" ContentType="text/xml"/>
 </Types>'''
-base=['package.json','README.md','LICENSE.txt']
+base=['package.json','README.md','LICENSE.txt'] + [str(f) for f in sorted(Path('docs').rglob('*')) if f.is_file() and f.suffix in ('.md','.png')]
 with zipfile.ZipFile(vsix,'w',zipfile.ZIP_DEFLATED) as z:
     z.writestr('extension.vsixmanifest',manifest)
     z.writestr('[Content_Types].xml',types)
@@ -48,5 +49,5 @@ with zipfile.ZipFile(vsix) as z:
     for a in xml.findall('.//{*}Asset'):assert a.get('Path') in z.namelist()
     assert 'extension/'+p['main'].removeprefix('./') in z.namelist()
 with zipfile.ZipFile(out/(stem+'-source.zip'),'w',zipfile.ZIP_DEFLATED) as z:
-    for f in base+['build.cjs','package.py','src/extension.ts','src/gate.ts','src/server.ts','test/session.test.cjs']:
+    for f in base+['build.cjs','package.py','src/extension.ts','src/gate.ts','src/server.ts','test/session.test.cjs','test/capture.sh','.gitignore','.github/workflows/screenshots.yml','.github/workflows/release.yml']:
         z.write(f,stem+'/'+f)
