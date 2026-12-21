@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+*.vsix
+.DS_Store
+.continue/rules/continue-auto-accept.md
+.continue/mcpServers/continue-auto-accept.yaml
