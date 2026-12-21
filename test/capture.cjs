@@ -19,14 +19,23 @@ exports.run = async function(){
   fs.writeFileSync(file,'from pathlib import Path\n\nprint(Path.cwd().name)\n');
   await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(file));
   await wait(2500);
-  await action('notifications.clearAll');
+  await action('notifications.clearAll').catch(()=>{});
   await photo('off');
   const pending = action('continueAutoAccept.toggle');
   await photo('confirm');
+  const ids=execFileSync('xdotool',['search','--onlyvisible','--class','code'],{encoding:'utf8'}).trim().split('\n');
+  for(const id of ids){
+    const geometry=execFileSync('xdotool',['getwindowgeometry',id],{encoding:'utf8'});
+    if(/Geometry: (?:[89]\d{2}|\d{4})x/.test(geometry)) {
+      execFileSync('xdotool',['windowfocus','--sync',id]);
+      break;
+    }
+  }
+  await wait(500);
   execFileSync('xdotool',['key','Return']);
   await Promise.race([pending,wait(5000)]);
   if (!fs.existsSync(path.join(root,'.continue/mcpServers/continue-auto-accept.yaml'))) throw Error('Not enabled');
-  await action('notifications.clearAll');
+  await action('notifications.clearAll').catch(()=>{});
   await action('continueAutoAccept.log');
   await photo('on');
   await action('continueAutoAccept.toggle');

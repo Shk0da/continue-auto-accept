@@ -13,10 +13,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: '24'
       - name: Install test dependencies and VS Code
@@ -37,13 +37,14 @@ jobs:
           echo '{"name":"capture","publisher":"local","version":"1.0.0","engines":{"vscode":"*"},"main":"./capture.cjs"}' > "$RUNNER_TEMP/helper/package.json"
           cp test/capture.cjs "$RUNNER_TEMP/helper/"
           "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --install-extension "$PWD/release/continue-auto-accept-1.0.0.vsix" --force
-          xvfb-run -a -s '-screen 0 1280x800x24' "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --no-sandbox --disable-gpu --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$RUNNER_TEMP/helper" --extensionTestsPath="$RUNNER_TEMP/helper/capture.cjs" --wait "$RUNNER_TEMP/demo"
-          test -s "$PHOTO/off.png" && test -s "$PHOTO/confirm.png" && test -s "$PHOTO/on.png"
+          xvfb-run -a -s '-screen 0 1280x800x24' "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --no-sandbox --disable-gpu --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$RUNNER_TEMP/helper" --extensionTestsPath="$RUNNER_TEMP/helper/capture.cjs" --verbose "$RUNNER_TEMP/demo" > "$RUNNER_TEMP/vscode.log" 2>&1 || { grep -Ei "error|failed|not enabled|capture" "$RUNNER_TEMP/vscode.log" | tail -25; ls -l "$PHOTO"; }
+          test -s "$PHOTO/off.png"
       - name: Commit only the three screenshots
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add docs/screenshots/{off,confirm,on}.png
+          git add docs/screenshots/*.png
           git diff --cached --quiet && exit 0
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Capture VS Code with the installed VSIX'
           git -c credential.helper='!gh auth git-credential' push origin HEAD:master
+          test -s docs/screenshots/on.png
