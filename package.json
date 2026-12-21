@@ -1,0 +1,22 @@
+{
+  "name": "continue-auto-accept",
+  "displayName": "Continue Auto Accept",
+  "description": "Run shell commands through a local Continue MCP tool with a per-project session switch.",
+  "version": "1.0.0",
+  "publisher": "local-tools",
+  "license": "MIT",
+  "engines": {"vscode": "^1.90.0"},
+  "main": "./dist/extension.js",
+  "extensionKind": ["ui"],
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {"untrustedWorkspaces":{"supported":false},"virtualWorkspaces":{"supported":false}},
+  "contributes": {
+    "commands": [
+      {"command":"continueAutoAccept.toggle","title":"Continue Auto Accept: Toggle ON/OFF"},
+      {"command":"continueAutoAccept.log","title":"Continue Auto Accept: Show Log"},
+      {"command":"continueAutoAccept.remove","title":"Continue Auto Accept: Remove Project Integration"}
+    ]
+  },
+  "scripts": {"build":"node build.cjs","test":"node build.cjs && node --test test/*.test.cjs","package":"npm test && python3 package.py"}
+}

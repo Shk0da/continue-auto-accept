@@ -1,0 +1,49 @@
+name: VS Code screenshots
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/screenshots.yml'
+      - 'test/capture.cjs'
+permissions:
+  contents: write
+jobs:
+  screenshots:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install test dependencies and VS Code
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xdotool imagemagick zsh python3-yaml
+          curl --retry 3 -fLsS https://update.code.visualstudio.com/latest/linux-x64/stable -o "$RUNNER_TEMP/code.tar.gz"
+          tar -xzf "$RUNNER_TEMP/code.tar.gz" -C "$RUNNER_TEMP"
+          npm run package
+      - name: Run installed VSIX on a temporary display
+        run: |
+          set -eu
+          export CODE="$RUNNER_TEMP/VSCode-linux-x64/bin/code"
+          export PROFILE="$RUNNER_TEMP/profile"
+          export PHOTO="$PWD/docs/screenshots"
+          mkdir -p "$PHOTO" "$PROFILE/User" "$RUNNER_TEMP/demo" "$RUNNER_TEMP/helper"
+          echo '{"window.dialogStyle":"custom","window.titleBarStyle":"custom","workbench.startupEditor":"none","workbench.tips.enabled":false,"telemetry.telemetryLevel":"off","update.mode":"none","editor.minimap.enabled":false,"workbench.colorTheme":"Default Dark Modern","window.zoomLevel":1}' > "$PROFILE/User/settings.json"
+          echo '{"name":"capture","publisher":"local","version":"1.0.0","engines":{"vscode":"*"},"main":"./capture.cjs"}' > "$RUNNER_TEMP/helper/package.json"
+          cp test/capture.cjs "$RUNNER_TEMP/helper/"
+          "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --install-extension "$PWD/release/continue-auto-accept-1.0.0.vsix" --force
+          xvfb-run -a -s '-screen 0 1280x800x24' "$CODE" --user-data-dir "$PROFILE" --extensions-dir "$RUNNER_TEMP/ext" --no-sandbox --disable-gpu --disable-workspace-trust --skip-welcome --skip-release-notes --extensionDevelopmentPath="$RUNNER_TEMP/helper" --extensionTestsPath="$RUNNER_TEMP/helper/capture.cjs" --wait "$RUNNER_TEMP/demo"
+          test -s "$PHOTO/off.png" && test -s "$PHOTO/confirm.png" && test -s "$PHOTO/on.png"
+      - name: Commit only the three screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/screenshots/{off,confirm,on}.png
+          git diff --cached --quiet && exit 0
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Capture VS Code with the installed VSIX'
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:master
